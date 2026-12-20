@@ -1,0 +1,678 @@
+diff --git a/Makefile b/Makefile
+index 549eb35..62849e6 100644
+--- a/Makefile
++++ b/Makefile
+@@ -71,7 +71,7 @@ CONFIG_RTW_ADAPTIVITY_MODE = normal
+ CONFIG_SIGNAL_SCALE_MAPPING = n
+ CONFIG_80211W = y
+ CONFIG_REDUCE_TX_CPU_LOADING = n
+-CONFIG_BR_EXT = y
++CONFIG_BR_EXT = n
+ CONFIG_TDLS = n
+ CONFIG_WIFI_MONITOR = y
+ CONFIG_MCC_MODE = n
+@@ -117,10 +117,10 @@ ccflags-y += -DCONFIG_RTW_ANDROID=$(CONFIG_RTW_ANDROID)
+ endif
+ 
+ ########################## Debug ###########################
+-CONFIG_RTW_DEBUG = 0
++CONFIG_RTW_DEBUG = y
+ # default log level is _DRV_WARNING_ = 3,
+ # please refer to "How_to_set_driver_debug_log_level.doc" to set the available level.
+-CONFIG_RTW_LOG_LEVEL = 3
++CONFIG_RTW_LOG_LEVEL = 5
+ 
+ # enable /proc/net/rtlxxxx/ debug interfaces
+ CONFIG_PROC_DEBUG = n
+diff --git a/core/crypto/sha256.c b/core/crypto/sha256.c
+index ea5d9e3..1c65c8f 100644
+--- a/core/crypto/sha256.c
++++ b/core/crypto/sha256.c
+@@ -89,7 +89,7 @@ int hmac_sha256_vector(const u8 *key, size_t key_len, size_t num_elem,
+ 
+ 
+ /**
+- * hmac_sha256 - HMAC-SHA256 over data buffer (RFC 2104)
++ * rtw_hmac_sha256 - HMAC-SHA256 over data buffer (RFC 2104)
+  * @key: Key for HMAC operations
+  * @key_len: Length of the key in bytes
+  * @data: Pointers to the data area
+@@ -97,7 +97,7 @@ int hmac_sha256_vector(const u8 *key, size_t key_len, size_t num_elem,
+  * @mac: Buffer for the hash (32 bytes)
+  * Returns: 0 on success, -1 on failure
+  */
+-int hmac_sha256(const u8 *key, size_t key_len, const u8 *data,
++int rtw_hmac_sha256(const u8 *key, size_t key_len, const u8 *data,
+ 		size_t data_len, u8 *mac)
+ {
+ 	return hmac_sha256_vector(key, key_len, 1, &data, &data_len, mac);
+diff --git a/core/crypto/sha256.h b/core/crypto/sha256.h
+index 5219022..6f64097 100644
+--- a/core/crypto/sha256.h
++++ b/core/crypto/sha256.h
+@@ -13,7 +13,7 @@
+ 
+ int hmac_sha256_vector(const u8 *key, size_t key_len, size_t num_elem,
+ 		       const u8 *addr[], const size_t *len, u8 *mac);
+-int hmac_sha256(const u8 *key, size_t key_len, const u8 *data,
++int rtw_hmac_sha256(const u8 *key, size_t key_len, const u8 *data,
+ 		size_t data_len, u8 *mac);
+ int sha256_prf(const u8 *key, size_t key_len, const char *label,
+ 	       const u8 *data, size_t data_len, u8 *buf, size_t buf_len);
+diff --git a/core/rtw_debug.c b/core/rtw_debug.c
+index 34a2a41..1f92d0c 100644
+--- a/core/rtw_debug.c
++++ b/core/rtw_debug.c
+@@ -6860,11 +6860,11 @@ inline void RTW_BUF_DUMP_SEL(uint _loglevel, void *sel, u8 *_titlestring,
+ 		if (_titlestring) {
+ 			if (sel == RTW_DBGDUMP) {
+ 				len = snprintf(str_val, sizeof(str_val), "%s", DRIVER_PREFIX);
+-				strncpy(p, str_val, len);
++				memcpy(p, str_val, len);
+ 				p += len;
+ 			}
+ 			len = snprintf(str_val, sizeof(str_val), "%s", _titlestring);
+-			strncpy(p, str_val, len);
++			memcpy(p, str_val, len);
+ 			p += len;
+ 		}
+ 		if (p != &str_out[0]) {
+@@ -6879,18 +6879,18 @@ inline void RTW_BUF_DUMP_SEL(uint _loglevel, void *sel, u8 *_titlestring,
+ 			p = &str_out[0];
+ 			if (sel == RTW_DBGDUMP) {
+ 				len = snprintf(str_val, sizeof(str_val), "%s", DRIVER_PREFIX);
+-				strncpy(p, str_val, len);
++				memcpy(p, str_val, len);
+ 				p += len;
+ 			}
+ 			if (_idx_show) {
+ 				len = snprintf(str_val, sizeof(str_val), "0x%03X: ", __i * RTW_BUFDUMP_BSIZE);
+-				strncpy(p, str_val, len);
++				memcpy(p, str_val, len);
+ 				p += len;
+ 			}
+ 			for (__j =0; __j < RTW_BUFDUMP_BSIZE; __j++) {
+ 				idx = __i * RTW_BUFDUMP_BSIZE + __j;
+ 				len = snprintf(str_val, sizeof(str_val), "%02X%s", ptr[idx], (((__j + 1) % 4) == 0) ? "  " : " ");
+-				strncpy(p, str_val, len);
++				memcpy(p, str_val, len);
+ 				p += len;
+ 			}
+ 			_RTW_STR_DUMP_SEL(sel, str_out);
+@@ -6900,18 +6900,18 @@ inline void RTW_BUF_DUMP_SEL(uint _loglevel, void *sel, u8 *_titlestring,
+ 		p = &str_out[0];
+ 		if ((sel == RTW_DBGDUMP) && remain_byte) {
+ 			len = snprintf(str_val, sizeof(str_val), "%s", DRIVER_PREFIX);
+-			strncpy(p, str_val, len);
++			memcpy(p, str_val, len);
+ 			p += len;
+ 		}
+ 		if (_idx_show && remain_byte) {
+ 			len = snprintf(str_val, sizeof(str_val), "0x%03X: ", block_num * RTW_BUFDUMP_BSIZE);
+-			strncpy(p, str_val, len);
++			memcpy(p, str_val, len);
+ 			p += len;
+ 		}
+ 		for (__i = 0; __i < remain_byte; __i++) {
+ 			idx = block_num * RTW_BUFDUMP_BSIZE + __i;
+ 			len = snprintf(str_val, sizeof(str_val), "%02X%s", ptr[idx], (((__i + 1) % 4) == 0) ? "  " : " ");
+-			strncpy(p, str_val, len);
++			memcpy(p, str_val, len);
+ 			p += len;
+ 		}
+ 		_RTW_STR_DUMP_SEL(sel, str_out);
+diff --git a/core/rtw_mlme.c b/core/rtw_mlme.c
+index 7b798f1..eb1ac5b 100644
+--- a/core/rtw_mlme.c
++++ b/core/rtw_mlme.c
+@@ -5489,9 +5489,15 @@ static enum phl_mdl_ret_code _connect_msg_hdlr(void* dispr, void* priv,
+ 			 d->iface_state.union_offset);
+ 		set_channel_bwmode(a, d->iface_state.union_ch,
+ 				   d->iface_state.union_offset,
+-				   d->iface_state.union_bw, _TRUE);
++				   d->iface_state.union_bw, _FALSE);
+ 
+ 		status = _connect_swch_done_notify(a, &role->chandef);
++		if (status != RTW_PHL_STATUS_SUCCESS) {
++			RTW_WARN(FUNC_ADPT_FMT ": _connect_swch_done_notify failed(0x%x), direct start_clnt_join\n",
++				FUNC_ADPT_ARG(a), status);
++			cancel_link_timer(&a->mlmeextpriv);
++			start_clnt_join(a);
++		}
+ 		break;
+ 
+ 	case MSG_EVT_SWCH_DONE:
+diff --git a/core/rtw_scan.c b/core/rtw_scan.c
+index 35ae706..02b6919 100644
+--- a/core/rtw_scan.c
++++ b/core/rtw_scan.c
+@@ -2424,6 +2424,8 @@ static u32 rtw_scan_timeout_decision(_adapter *padapter)
+ 	#endif /*CONFIG_RTW_ACS*/
+ 		scan_ms = ss->scan_ch_ms;
+ 
++	if (scan_ms < 900)
++		scan_ms = 900;
+ 	ss->scan_timeout_ms = (scan_ms * max_chan_num) + back_op_times + SCANNING_TIMEOUT_EX;
+ 	#ifdef DBG_SITESURVEY
+ 	RTW_INFO("%s , scan_timeout_ms = %d (ms), scan_ms=%d (ms), \
+diff --git a/core/rtw_xmit.c b/core/rtw_xmit.c
+index 0365d89..075e34a 100644
+--- a/core/rtw_xmit.c
++++ b/core/rtw_xmit.c
+@@ -6703,8 +6703,10 @@ s32 core_tx_update_pkt(_adapter *padapter, struct xmit_frame *pxframe, struct sk
+ 	PHLTX_LOG;
+ 
+ //rtw_phl_tx todo, BR EXT
++#ifdef CONFIG_BR_EXT
+ 	if (core_br_client_tx(padapter, pxframe, pskb) == FAIL)
+ 		return FAIL;
++#endif
+ 
+ 	return SUCCESS;
+ }
+diff --git a/include/rtw_debug.h b/include/rtw_debug.h
+index 21f21d5..0db95d7 100644
+--- a/include/rtw_debug.h
++++ b/include/rtw_debug.h
+@@ -100,9 +100,6 @@ extern uint rtw_drv_log_level;
+ /* Extra information in prefix */
+ #define EX_INFO_FMT	T_PID_FMT CPU_INFO_FMT
+ #define EX_INFO_ARG	T_PID_ARG, CPU_INFO_ARG
+-#else /* !PLATFORM_LINUX */
+-#define EX_INFO_FMT	"%s"
+-#define EX_INFO_ARG	""
+ 
+ #define DBG_PREFIX	EX_INFO_FMT DRIVER_PREFIX
+ #define DBG_PREFIX_ARG	EX_INFO_ARG
+diff --git a/include/rtw_mlme.h b/include/rtw_mlme.h
+index 5cc1556..30413f1 100644
+--- a/include/rtw_mlme.h
++++ b/include/rtw_mlme.h
+@@ -19,7 +19,7 @@
+ #define	MAX_BSS_CNT	128
+ /* #define   MAX_JOIN_TIMEOUT	2000 */
+ /* #define   MAX_JOIN_TIMEOUT	2500 */
+-#define   MAX_JOIN_TIMEOUT	6500
++#define   MAX_JOIN_TIMEOUT	15000
+ 
+ /*	Commented by Albert 20101105
+  *	Increase the scanning timeout because of increasing the SURVEY_TO value. */
+diff --git a/os_dep/linux/ioctl_cfg80211.c b/os_dep/linux/ioctl_cfg80211.c
+index b1d0c71..6995b1b 100644
+--- a/os_dep/linux/ioctl_cfg80211.c
++++ b/os_dep/linux/ioctl_cfg80211.c
+@@ -1931,7 +1931,7 @@ exit:
+ 	return ret;
+ }
+ 
+-static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
++static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct wireless_dev *wdev
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+ 	, int link_id
+ #endif
+@@ -1941,6 +1941,7 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
+ #endif
+ 	, const u8 *mac_addr, struct key_params *params)
+ {
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	char *alg_name;
+ 	u32 param_len;
+ 	struct ieee_param *param = NULL;
+@@ -2034,7 +2035,7 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy, struct net_device *ndev
+ 		goto addkey_end;
+ 	}
+ 
+-	strncpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
++	strscpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
+ 
+ 
+ 	if (!mac_addr || is_broadcast_ether_addr(mac_addr)
+@@ -2096,7 +2097,7 @@ addkey_end:
+ 
+ }
+ 
+-static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
++static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct wireless_dev *wdev
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+ 	, int link_id
+ #endif
+@@ -2107,6 +2108,7 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy, struct net_device *ndev
+ 	, const u8 *mac_addr, void *cookie
+ 	, void (*callback)(void *cookie, struct key_params *))
+ {
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ #define GET_KEY_PARAM_FMT_S " keyid=%d"
+ #define GET_KEY_PARAM_ARG_S , keyid
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
+@@ -2287,7 +2289,7 @@ exit:
+ 	return ret;
+ }
+ 
+-static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct net_device *ndev,
++static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct wireless_dev *wdev,
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+ 				int link_id,
+@@ -2297,6 +2299,7 @@ static int cfg80211_rtw_del_key(struct wiphy *wiphy, struct net_device *ndev,
+ 				u8 key_index, const u8 *mac_addr)
+ #endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) */
+ {
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+ 	struct security_priv *psecuritypriv = &padapter->securitypriv;
+ 
+@@ -2363,12 +2366,13 @@ static int cfg80211_rtw_set_default_key(struct wiphy *wiphy,
+ 
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 30))
+ static int cfg80211_rtw_set_default_mgmt_key(struct wiphy *wiphy,
+-	struct net_device *ndev,
++	struct wireless_dev *wdev,
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+ 	int link_id,
+ #endif
+ 	u8 key_index)
+ {
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ #define SET_DEF_KEY_PARAM_FMT " key_index=%d"
+ #define SET_DEF_KEY_PARAM_ARG , key_index
+ 
+@@ -2513,7 +2517,7 @@ static void rtw_cfg80211_fill_mesh_only_sta_info(struct mesh_plink_ent *plink, s
+ #endif /* CONFIG_RTW_MESH */
+ 
+ static int cfg80211_rtw_get_station(struct wiphy *wiphy,
+-	struct net_device *ndev,
++	struct wireless_dev *wdev,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 16, 0))
+ 	u8 *mac,
+ #else
+@@ -2522,6 +2526,7 @@ static int cfg80211_rtw_get_station(struct wiphy *wiphy,
+ 	struct station_info *sinfo)
+ {
+ 	int ret = 0;
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+ 	struct mlme_priv *pmlmepriv = &padapter->mlmepriv;
+ 	struct sta_info *psta = NULL;
+@@ -4638,7 +4643,7 @@ void rtw_cfg80211_indicate_sta_assoc(_adapter *padapter, u8 *pmgmt_frame, uint f
+ 		sinfo.filled = STATION_INFO_ASSOC_REQ_IES;
+ 		sinfo.assoc_req_ies = pmgmt_frame + WLAN_HDR_A3_LEN + ie_offset;
+ 		sinfo.assoc_req_ies_len = frame_len - WLAN_HDR_A3_LEN - ie_offset;
+-		cfg80211_new_sta(ndev, get_addr2_ptr(pmgmt_frame), &sinfo, GFP_ATOMIC);
++		cfg80211_new_sta(padapter->rtw_wdev, get_addr2_ptr(pmgmt_frame), &sinfo, GFP_ATOMIC);
+ 	}
+ #else /* defined(RTW_USE_CFG80211_STA_EVENT) */
+ 	channel = pmlmeext->chandef.chan;
+@@ -4684,7 +4689,7 @@ void rtw_cfg80211_indicate_sta_disassoc(_adapter *padapter, const u8 *da, unsign
+ 	RTW_INFO(FUNC_ADPT_FMT"\n", FUNC_ADPT_ARG(padapter));
+ 
+ #if defined(RTW_USE_CFG80211_STA_EVENT) || defined(COMPAT_KERNEL_RELEASE)
+-	cfg80211_del_sta(ndev, da, GFP_ATOMIC);
++	cfg80211_del_sta(padapter->rtw_wdev, da, GFP_ATOMIC);
+ #else /* defined(RTW_USE_CFG80211_STA_EVENT) */
+ 	channel = pmlmeext->chandef.chan;
+ 	freq = rtw_ch2freq(channel);
+@@ -4954,7 +4959,7 @@ static int rtw_cfg80211_add_monitor_if(_adapter *padapter, char *name, struct ne
+ 	}
+ 
+ 	mon_ndev->type = ARPHRD_IEEE80211_RADIOTAP;
+-	strncpy(mon_ndev->name, name, IFNAMSIZ);
++	strscpy(mon_ndev->name, name, IFNAMSIZ);
+ 	mon_ndev->name[IFNAMSIZ - 1] = 0;
+ #if (LINUX_VERSION_CODE > KERNEL_VERSION(4, 11, 8))
+ 	mon_ndev->priv_destructor = rtw_ndev_destructor;
+@@ -5687,7 +5692,7 @@ static void dump_station_parameters(void *sel, struct wiphy *wiphy, const struct
+ #endif /* DBG_RTW_CFG80211_STA_PARAM */
+ }
+ 
+-static int	cfg80211_rtw_add_station(struct wiphy *wiphy, struct net_device *ndev,
++static int	cfg80211_rtw_add_station(struct wiphy *wiphy, struct wireless_dev *wdev,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 16, 0))
+ 	u8 *mac,
+ #else
+@@ -5696,6 +5701,7 @@ static int	cfg80211_rtw_add_station(struct wiphy *wiphy, struct net_device *ndev
+ 	struct station_parameters *params)
+ {
+ 	int ret = 0;
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+ #if defined(CONFIG_TDLS) || defined(CONFIG_RTW_MESH)
+ 	struct sta_priv *pstapriv = &padapter->stapriv;
+@@ -5832,7 +5838,7 @@ release_plink_ctl:
+ 
+ 			/* indicate new sta */
+ 			_rtw_memset(&sinfo, 0, sizeof(sinfo));
+-			cfg80211_new_sta(ndev, mac, &sinfo, GFP_ATOMIC);
++			cfg80211_new_sta(padapter->rtw_wdev, mac, &sinfo, GFP_ATOMIC);
+ 		}
+ 		goto exit;
+ 	}
+@@ -5854,7 +5860,7 @@ exit:
+ 	return ret;
+ }
+ 
+-static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct net_device *ndev,
++static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct wireless_dev *wdev,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 16, 0))
+ 	u8 *mac
+ #elif (LINUX_VERSION_CODE < KERNEL_VERSION(3, 19, 0))
+@@ -5865,6 +5871,7 @@ static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct net_device *ndev
+ )
+ {
+ 	int ret = 0;
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_list	*phead, *plist;
+ 	u8 updated = _FALSE;
+ 	const u8 *target_mac;
+@@ -5993,7 +6000,7 @@ static int	cfg80211_rtw_del_station(struct wiphy *wiphy, struct net_device *ndev
+ }
+ 
+ static int cfg80211_rtw_change_station(struct wiphy *wiphy,
+-	struct net_device *ndev,
++	struct wireless_dev *wdev,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 16, 0))
+ 	u8 *mac,
+ #else
+@@ -6001,6 +6008,7 @@ static int cfg80211_rtw_change_station(struct wiphy *wiphy,
+ #endif
+ 	struct station_parameters *params)
+ {
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_adapter *adapter = (_adapter *)rtw_netdev_priv(ndev);
+ 	int ret = 0;
+ 
+@@ -6060,12 +6068,13 @@ static struct sta_info *rtw_sta_info_get_by_idx(struct sta_priv *pstapriv, const
+ 	return psta;
+ }
+ 
+-static int	cfg80211_rtw_dump_station(struct wiphy *wiphy, struct net_device *ndev,
++static int	cfg80211_rtw_dump_station(struct wiphy *wiphy, struct wireless_dev *wdev,
+ 		int idx, u8 *mac, struct station_info *sinfo)
+ {
+ #define DBG_DUMP_STATION 0
+ 
+ 	int ret = 0;
++	struct net_device *ndev = wdev_to_ndev(wdev);
+ 	_adapter *padapter = (_adapter *)rtw_netdev_priv(ndev);
+ 	struct sta_priv *pstapriv = &padapter->stapriv;
+ 	struct sta_info *psta = NULL;
+@@ -6983,7 +6992,7 @@ inline s32 rtw_cfg80211_get_last_ro_ch_passing_ms(_adapter *adapter)
+ }
+ 
+ #if 1 /*CONFIG_PHL_ARCH*/
+-static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
++static int cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
+ 	struct wireless_dev *wdev,
+ #else
+@@ -6993,7 +7002,11 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0))
+ 	enum nl80211_channel_type channel_type,
+ #endif
+-	unsigned int duration, u64 *cookie)
++	unsigned int duration, u64 *cookie
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
++	, const u8 *rx_addr
++#endif
++)
+ {
+ 	s32 err = 0;
+ 	u8 remain_ch = (u8) ieee80211_frequency_to_channel(channel->center_freq);
+@@ -7066,7 +7079,7 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
+ 
+ #else /* !CONFIG_PHL_ARCH */
+ 
+-static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
++static int cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
+ 	struct wireless_dev *wdev,
+ #else
+@@ -7076,7 +7089,11 @@ static s32 cfg80211_rtw_remain_on_channel(struct wiphy *wiphy,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0))
+ 	enum nl80211_channel_type channel_type,
+ #endif
+-	unsigned int duration, u64 *cookie)
++	unsigned int duration, u64 *cookie
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
++	, const u8 *rx_addr
++#endif
++)
+ {
+ 	s32 err = 0;
+ 	u8 remain_ch = (u8) ieee80211_frequency_to_channel(channel->center_freq);
+@@ -10001,7 +10018,7 @@ static int rtw_cfg80211_init_wiphy(_adapter *adapter, struct wiphy *wiphy)
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0))
+ #ifdef CONFIG_WIFI_MONITOR
+ 	/* Currently only for Monitor debugging */
+-	wiphy->flags |= WIPHY_FLAG_SUPPORTS_5_10_MHZ;
++	/* WIPHY_FLAG_SUPPORTS_5_10_MHZ removed in kernel 7.x */
+ #endif
+ #endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0)) */
+ 	ret = _SUCCESS;
+diff --git a/os_dep/linux/ioctl_linux.c b/os_dep/linux/ioctl_linux.c
+index d46235a..a9515d4 100644
+--- a/os_dep/linux/ioctl_linux.c
++++ b/os_dep/linux/ioctl_linux.c
+@@ -3060,7 +3060,7 @@ static int rtw_wx_set_enc_ext(struct net_device *dev,
+ 		goto exit;
+ 	}
+ 
+-	strncpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
++	strscpy((char *)param->u.crypt.alg, alg_name, IEEE_CRYPT_ALG_NAME_LEN);
+ 
+ 	if (pext->ext_flags & IW_ENCODE_EXT_SET_TX_KEY)
+ 		param->u.crypt.set_tx = 1;
+@@ -3784,7 +3784,7 @@ static int rtw_rereg_nd_name(struct net_device *dev,
+ #endif
+ 			reg_ifname = padapter->registrypriv.if2name;
+ 
+-		strncpy(rereg_priv->old_ifname, reg_ifname, IFNAMSIZ);
++		strscpy(rereg_priv->old_ifname, reg_ifname, IFNAMSIZ);
+ 		rereg_priv->old_ifname[IFNAMSIZ - 1] = 0;
+ 	}
+ 
+@@ -3809,7 +3809,7 @@ static int rtw_rereg_nd_name(struct net_device *dev,
+ 		/* rtw_ips_mode_req(&padapter->pwrctrlpriv, rereg_priv->old_ips_mode); */
+ 	}
+ 
+-	strncpy(rereg_priv->old_ifname, new_ifname, IFNAMSIZ);
++	strscpy(rereg_priv->old_ifname, new_ifname, IFNAMSIZ);
+ 	rereg_priv->old_ifname[IFNAMSIZ - 1] = 0;
+ 
+ 	if (_rtw_memcmp(new_ifname, "disable%d", 9) == _TRUE) {
+diff --git a/os_dep/linux/os_intfs.c b/os_dep/linux/os_intfs.c
+index 1fae212..433306a 100644
+--- a/os_dep/linux/os_intfs.c
++++ b/os_dep/linux/os_intfs.c
+@@ -286,7 +286,7 @@ static int rtw_ndev_init(struct net_device *dev)
+ 
+ 	RTW_PRINT(FUNC_ADPT_FMT" if%d mac_addr="MAC_FMT"\n"
+ 		, FUNC_ADPT_ARG(adapter), (adapter->iface_id + 1), MAC_ARG(dev->dev_addr));
+-	strncpy(adapter->old_ifname, dev->name, IFNAMSIZ);
++	strscpy(adapter->old_ifname, dev->name, IFNAMSIZ);
+ 	adapter->old_ifname[IFNAMSIZ - 1] = '\0';
+ #ifdef CONFIG_ARCH_CORTINA
+ 	dev->priv_flags = IFF_DOMAIN_WLAN;
+diff --git a/os_dep/linux/rtw_cfgvendor.c b/os_dep/linux/rtw_cfgvendor.c
+index c127090..1081214 100644
+--- a/os_dep/linux/rtw_cfgvendor.c
++++ b/os_dep/linux/rtw_cfgvendor.c
+@@ -1378,8 +1378,7 @@ static int rtw_cfgvendor_logger_start_logging(struct wiphy *wiphy,
+ 		type = nla_type(iter);
+ 		switch (type) {
+ 			case LOGGER_ATTRIBUTE_RING_NAME:
+-				strncpy(ring_name, nla_data(iter),
+-					MIN(sizeof(ring_name) -1, nla_len(iter)));
++				strscpy(ring_name, nla_data(iter), min_t(size_t, sizeof(ring_name), nla_len(iter)));
+ 				break;
+ 			case LOGGER_ATTRIBUTE_LOG_LEVEL:
+ 				log_level = nla_get_u32(iter);
+@@ -1506,8 +1505,7 @@ static int rtw_cfgvendor_logger_get_ring_data(struct wiphy *wiphy,
+ 		type = nla_type(iter);
+ 		switch (type) {
+ 			case LOGGER_ATTRIBUTE_RING_NAME:
+-				strncpy(ring_name, nla_data(iter),
+-					MIN(sizeof(ring_name) -1, nla_len(iter)));
++				strscpy(ring_name, nla_data(iter), min_t(size_t, sizeof(ring_name), nla_len(iter)));
+ 				RTW_INFO(" %s LOGGER_ATTRIBUTE_RING_NAME : %s\n", __func__, ring_name);
+ 				break;
+ 			default:
+diff --git a/os_dep/linux/usb_intf.c b/os_dep/linux/usb_intf.c
+index 83b6d52..8ef1724 100644
+--- a/os_dep/linux/usb_intf.c
++++ b/os_dep/linux/usb_intf.c
+@@ -150,6 +150,9 @@ static struct usb_device_id rtw_usb_id_tbl[] = {
+ 	{USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_REALTEK, 0x885A, 0xff, 0xff, 0xff), .driver_info = RTL8852A},
+ 	{USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_REALTEK, 0x885C, 0xff, 0xff, 0xff), .driver_info = RTL8852A},
+ 
++	/*=== Mercusys MA72XH / AX1800 (2c4e:0124) ===*/
++	{USB_DEVICE_AND_INTERFACE_INFO(0x2c4e, 0x0124, 0xff, 0xff, 0xff), .driver_info = RTL8852A},
++
+ 	/*=== ASUS USB-AX56 =======*/
+ 	{USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_ASUS, 0x1997, 0xff, 0xff, 0xff), .driver_info = RTL8852A},
+ 	{USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_ASUS, 0x1a62, 0xff, 0xff, 0xff), .driver_info = RTL8852A},
+@@ -587,7 +590,7 @@ static void process_spec_devid(const struct usb_device_id *pdid)
+ 		/* It is used to distinguish between normal and PC-side wifi dongle/module. */
+ 		if ((pdid->idVendor == vid) && (pdid->idProduct == pid) && (flags & SPEC_DEV_ID_ASSIGN_IFNAME)) {
+ 			extern char *ifname;
+-			strncpy(ifname, "wlan10", 6);
++			memcpy(ifname, "wlan10", 6);
+ 			/* RTW_INFO("%s()-%d: ifname=%s, vid=%04X, pid=%04X\n", __FUNCTION__, __LINE__, ifname, vid, pid); */
+ 		}
+ #endif /* RTK_DMP_PLATFORM */
+diff --git a/phl/hal_g6/hal_chan.c b/phl/hal_g6/hal_chan.c
+index 26defe8..6473f13 100644
+--- a/phl/hal_g6/hal_chan.c
++++ b/phl/hal_g6/hal_chan.c
+@@ -41,18 +41,25 @@ enum rtw_hal_status rtw_hal_set_ch_bw(void *hal, u8 band_idx,
+ {
+ 	struct hal_info_t *hal_info = (struct hal_info_t *)hal;
+ 	struct rtw_hal_com_t *hal_com = hal_info->hal_com;
+-	struct rtw_chan_def *cur_chdef = &(hal_com->band[band_idx].cur_chandef);
++	struct rtw_chan_def *cur_chdef;
+ 	enum rtw_hal_status status = RTW_HAL_STATUS_SUCCESS;
+ 	u8 center_ch = 0;
+ 	u8 central_ch_seg1 = 0;
+ 	enum band_type change_band;
+ 	enum phl_phy_idx phy_idx = HW_PHY_0;
+ 
++	if (!hal_com->dbcc_en)
++		band_idx = 0;
++
++	cur_chdef = &(hal_com->band[band_idx].cur_chandef);
++
+ 	if ((chdef->chan != cur_chdef->chan) ||
+ 	    (chdef->bw != cur_chdef->bw) ||
+ 	    (chdef->offset != cur_chdef->offset)) {
+-		if (band_idx == 1)
++		if (band_idx == 1 && hal_com->dbcc_en)
+ 			phy_idx = HW_PHY_1;
++		else
++			phy_idx = HW_PHY_0;
+ 
+ 		status = rtw_hal_reset(hal_com, phy_idx, band_idx, true);
+ 		if(status != RTW_HAL_STATUS_SUCCESS) {
+@@ -145,7 +152,11 @@ u8 rtw_hal_get_cur_ch(void *hal, u8 band_idx)
+ {
+ 	struct hal_info_t *hal_info = (struct hal_info_t *)hal;
+ 	struct rtw_hal_com_t *hal_com = hal_info->hal_com;
+-	struct rtw_chan_def *chandef = &(hal_com->band[band_idx].cur_chandef);
++	struct rtw_chan_def *chandef;
++
++	if (!hal_com->dbcc_en)
++		band_idx = 0;
++	chandef = &(hal_com->band[band_idx].cur_chandef);
+ 
+ 	return chandef->chan;
+ }
+@@ -155,9 +166,13 @@ void rtw_hal_get_cur_chdef(void *hal, u8 band_idx,
+ {
+ 	struct hal_info_t *hal_info = (struct hal_info_t *)hal;
+ 	struct rtw_hal_com_t *hal_com = hal_info->hal_com;
+-	struct rtw_chan_def *chandef = &(hal_com->band[band_idx].cur_chandef);
++	struct rtw_chan_def *chandef;
+ 	void *drv = hal_com->drv_priv;
+ 
++	if (!hal_com->dbcc_en)
++		band_idx = 0;
++	chandef = &(hal_com->band[band_idx].cur_chandef);
++
+ 	_os_mem_cpy(drv, cur_chandef, chandef, sizeof(struct rtw_chan_def));
+ }
+ 
+@@ -165,7 +180,11 @@ void rtw_hal_sync_cur_ch(void *hal, u8 band_idx, struct rtw_chan_def chandef)
+ {
+ 	struct hal_info_t *hal_info = (struct hal_info_t *)hal;
+ 	struct rtw_hal_com_t *hal_com = hal_info->hal_com;
+-	struct rtw_chan_def *cur_chandef = &(hal_com->band[band_idx].cur_chandef);
++	struct rtw_chan_def *cur_chandef;
++
++	if (!hal_com->dbcc_en)
++		band_idx = 0;
++	cur_chandef = &(hal_com->band[band_idx].cur_chandef);
+ 
+ 	PHL_INFO("%s: Sync cur chan to ch:%d bw:%d offset:%d\n",
+ 		 __FUNCTION__, chandef.chan, chandef.bw, chandef.offset);
+diff --git a/phl/phl_cmd_dispatch_engine.c b/phl/phl_cmd_dispatch_engine.c
+index 55730de..d70370f 100644
+--- a/phl/phl_cmd_dispatch_engine.c
++++ b/phl/phl_cmd_dispatch_engine.c
+@@ -303,10 +303,12 @@ _disp_eng_get_dispr_by_idx(struct phl_info_t *phl, u8 band_idx, void **dispr)
+ {
+ 	struct phl_cmd_dispatch_engine *disp_eng = &(phl->disp_eng);
+ 
+-	if (band_idx > (disp_eng->phy_num - 1) || (dispr == NULL)) {
+-		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
++	if (dispr == NULL || disp_eng->phy_num == 0)
+ 		return RTW_PHL_STATUS_INVALID_PARAM;
+-	}
++
++	if (band_idx >= disp_eng->phy_num)
++		band_idx = 0;
++
+ 	(*dispr) = disp_eng->dispatcher[band_idx];
+ 	return RTW_PHL_STATUS_SUCCESS;
+ }
+@@ -320,10 +322,8 @@ phl_disp_eng_register_module(struct phl_info_t *phl,
+ 	struct phl_cmd_dispatch_engine *disp_eng = &(phl->disp_eng);
+ 	u8 idx = band_idx;
+ 
+-	if ((band_idx + 1) > disp_eng->phy_num) {
+-		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
+-		return RTW_PHL_STATUS_INVALID_PARAM;
+-	}
++	if (idx >= disp_eng->phy_num)
++		idx = 0;
+ 
+ 	return dispr_register_module(disp_eng->dispatcher[idx], id, ops);
+ }
+@@ -336,10 +336,8 @@ phl_disp_eng_deregister_module(struct phl_info_t *phl,
+ 	struct phl_cmd_dispatch_engine *disp_eng = &(phl->disp_eng);
+ 	u8 idx = band_idx;
+ 
+-	if ((band_idx + 1) > disp_eng->phy_num) {
+-		PHL_WARN("%s invalid input :%d\n", __func__, band_idx);
+-		return RTW_PHL_STATUS_INVALID_PARAM;
+-	}
++	if (idx >= disp_eng->phy_num)
++		idx = 0;
+ 
+ 	return dispr_deregister_module(disp_eng->dispatcher[idx], id);
+ }
+diff --git a/phl/pltfm_ops_linux.h b/phl/pltfm_ops_linux.h
+index 6817ac1..ee57811 100644
+--- a/phl/pltfm_ops_linux.h
++++ b/phl/pltfm_ops_linux.h
+@@ -54,7 +54,12 @@ static inline char *_os_strcpy(char *dest, const char *src)
+ }
+ static inline char *_os_strncpy(char *dest, const char *src, size_t n)
+ {
+-	return strncpy(dest, src, n);
++	size_t i;
++	for (i = 0; i < n && src[i]; i++)
++		dest[i] = src[i];
++	for (; i < n; i++)
++		dest[i] = '\0';
++	return dest;
+ }
+ #if 1
+ #define _os_strchr(s, c) strchr(s, c)
